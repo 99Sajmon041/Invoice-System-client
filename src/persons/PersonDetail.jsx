@@ -2,7 +2,7 @@ import React, {useEffect, useState} from "react";
 import {useParams} from "react-router-dom";
 import { apiGet } from "../utils/api";
 
-import Country from "./Country";
+import { countryLabel } from "./Country";
 
 const PersonDetail = () => {
     const {id} = useParams();
@@ -13,7 +13,7 @@ const PersonDetail = () => {
             .then((data) => setPerson(data))
             .catch((error) => console.log((error)));
     }, [id]);
-    const country = Country.CZECHIA === person.country ? "Česká republika" : "Slovensko";
+    const country = countryLabel(person.country);
 
     return (
         <>

@@ -14,7 +14,7 @@ const PersonIndex = () => {
             console.log(error.message);
             alert(error.message)
         }
-        setPersons(persons.filter((item) => item._id !== id));
+        setPersons(prev => prev.filter((item) => item._id !== id));
     };
 
     useEffect(() => {

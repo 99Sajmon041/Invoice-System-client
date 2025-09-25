@@ -59,7 +59,7 @@ const PersonForm = () => {
 
     return (
         <div>
-            <h1>{id ? "Upravit" : "Vytvořit"} osobnost</h1>
+            <h1>{id ? "Upravit" : "Vytvořit"} osobu</h1>
             <hr/>
             {errorState ? (
                 <div className="alert alert-danger">{errorState}</div>
@@ -233,7 +233,7 @@ const PersonForm = () => {
                     label="Česká republika"
                     value={Country.CZECHIA}
                     handleChange={(e) => {
-                        setPerson({...person, country: e.target.value});
+                        setPerson({...person, country: Number(e.target.value)});
                     }}
                     checked={Country.CZECHIA === person.country}
                 />
@@ -244,7 +244,7 @@ const PersonForm = () => {
                     label="Slovensko"
                     value={Country.SLOVAKIA}
                     handleChange={(e) => {
-                        setPerson({...person, country: e.target.value});
+                        setPerson({...person, country: Number(e.target.value)});
                     }}
                     checked={Country.SLOVAKIA === person.country}
                 />
