@@ -1,0 +1,150 @@
+import React, { useState, useEffect } from "react";
+import { Link, useParams } from "react-router-dom";
+import { apiGet } from "../utils/api";
+import dateString from "../utils/dateStringFormatter";
+
+function InvoiceDetail() {
+  const { id } = useParams();
+  const [invoice, setInvoice] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let alive = true;
+    setError("");
+    setLoading(true);
+
+    apiGet(`/api/invoices/${id}`)
+      .then((data) => {
+        if (!alive) return;
+        setInvoice(data);
+      })
+      .catch((e) => {
+        if (!alive) return;
+        setError(e.message || "Nepodařilo se načíst fakturu.");
+      })
+      .finally(() => {
+        if (!alive) return;
+        setLoading(false);
+      });
+
+    return () => {
+      alive = false;
+    };
+  }, [id]);
+
+  if (loading) return <div>Načítám…</div>;
+  if (error) return <div className="alert alert-danger">{error}</div>;
+  if (!invoice) return <div className="alert alert-warning">Faktura nenalezena</div>;
+
+  return (
+    <div className="vstack gap-3">
+      <div className="d-flex align-items-center justify-content-between">
+        <h1>
+          Detail faktury #{invoice.invoiceNumber ?? invoice._id}
+        </h1>
+        <div>
+          <Link to="/invoices" className="btn btn-outline-secondary btn-sm">
+            Zpět na seznam
+          </Link>
+        </div>
+      </div>
+
+      <div className="vstack gap-4">
+        <div className="table-responsive">
+          <h5 className="mb-3">Detaily faktury</h5>
+          <table className="table table-sm table-bordered">
+            <tbody>
+              <tr>
+                <th style={{ width: 180 }}>Číslo faktury</th>
+                <td>{invoice.invoiceNumber}</td>
+              </tr>
+              <tr>
+                <th>Vystaveno</th>
+                <td>{dateString(invoice.issued, true)}</td>
+              </tr>
+              {invoice.dueDate && (
+                <tr>
+                  <th>Splatnost</th>
+                  <td>{dateString(invoice.dueDate, true)}</td>
+                </tr>
+              )}
+              <tr>
+                <th>Product</th>
+                <td>{invoice.product}</td>
+              </tr>
+              <tr>
+                <th>Cena</th>
+                <td>
+                  {(invoice.price ?? 0).toLocaleString("cs-CZ", {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })}{" "}
+                  Kč
+                </td>
+              </tr>
+              <tr>
+                <th>Poznámka</th>
+                <td>
+                  {invoice.note || (
+                    <span className="text-muted">(bez poznámky)</span>
+                  )}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div className="row g-4">
+          <div className="col-md-6">
+            <h5 className="mb-3">Prodávající</h5>
+            <div className="table-responsive">
+              <table className="table table-sm table-bordered">
+                <tbody>
+                  <tr><th>Jméno</th><td>{invoice.seller?.name}</td></tr>
+                  <tr><th>IČO</th><td>{invoice.seller?.identificationNumber}</td></tr>
+                  <tr><th>DIČ</th><td>{invoice.seller?.taxNumber}</td></tr>
+                  <tr><th>E-mail</th><td>{invoice.seller?.mail}</td></tr>
+                  <tr><th>Telefon</th><td>{invoice.seller?.telephone}</td></tr>
+                  <tr>
+                    <th>Adresa</th>
+                    <td>
+                      {invoice.seller
+                        ? `${invoice.seller.street}, ${invoice.seller.city} ${invoice.seller.zip}`
+                        : ""}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div className="col-md-6">
+            <h5 className="mb-3">Kupující</h5>
+            <div className="table-responsive">
+              <table className="table table-sm table-bordered">
+                <tbody>
+                  <tr><th>Jméno</th><td>{invoice.buyer?.name}</td></tr>
+                  <tr><th>IČO</th><td>{invoice.buyer?.identificationNumber}</td></tr>
+                  <tr><th>DIČ</th><td>{invoice.buyer?.taxNumber}</td></tr>
+                  <tr><th>E-mail</th><td>{invoice.buyer?.mail}</td></tr>
+                  <tr><th>Telefon</th><td>{invoice.buyer?.telephone}</td></tr>
+                  <tr>
+                    <th>Adresa</th>
+                    <td>
+                      {invoice.buyer
+                        ? `${invoice.buyer.street}, ${invoice.buyer.city} ${invoice.buyer.zip}`
+                        : ""}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default InvoiceDetail;

@@ -1,8 +1,6 @@
 export function InputCheck(props) {
-  // podporované typy pro element input
   const INPUTS = ["checkbox", "radio"];
 
-  // validace typu
   const type = props.type.toLowerCase();
   const checked = props.checked || "";
 
@@ -13,7 +11,6 @@ export function InputCheck(props) {
   return (
     <div className="form-group form-check">
       <label className="form-check-label">
-        {/* vykreslení s aktuálním typem */}
         <input
           type={props.type}
           className="form-check-input"

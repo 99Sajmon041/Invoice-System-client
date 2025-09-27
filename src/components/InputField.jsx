@@ -1,38 +1,49 @@
 import React from "react";
 
 export function InputField(props) {
-  // podporované typy pro element input
-  const INPUTS = ["text", "number", "date"];
+  const INPUTS = ["text", "number", "date", "textarea"];
 
-  // validace elementu a typu
-  const type = props.type.toLowerCase();
+  const type = (props.type || "text").toLowerCase();
+  if (!INPUTS.includes(type)) return null;
+
   const isTextarea = type === "textarea";
-  const required = props.required || false;
+  const required = !!props.required;
 
-  if (!isTextarea && !INPUTS.includes(type)) {
-    return null;
-  }
+  // zpětná kompatibilita: původní `min` se u text/textarea chovalo jako minLength
+  const minProp = props.min ?? undefined;
+  const maxProp = props.max ?? undefined;
 
-  // přiřazení hodnoty minima do atributu příslušného typu
-  const minProp = props.min || null;
-  const min = ["number", "date"].includes(type) ? minProp : null;
-  const minlength = ["text", "textarea"].includes(type) ? minProp : null;
+  const min = ["number", "date"].includes(type) ? minProp : undefined;
+  const max = ["number", "date"].includes(type) ? maxProp : undefined;
+
+  const minLength =
+    (["text", "textarea"].includes(type) ? (props.minLength ?? minProp) : undefined);
+  const maxLength =
+    (["text", "textarea"].includes(type) ? (props.maxLength ?? undefined) : undefined);
+
+  const step = type === "number" ? (props.step ?? undefined) : undefined;
+
+  const value = props.value ?? "";
 
   return (
     <div className="form-group">
-      <label>{props.label}:</label>
+      {props.label && <label>{props.label}:</label>}
 
-      {/* vykreslení aktuálního elementu */}
       {isTextarea ? (
         <textarea
           required={required}
           className="form-control"
           placeholder={props.prompt}
-          rows={props.rows}
-          minLength={minlength}
+          rows={props.rows ?? 3}
+          minLength={minLength}
+          maxLength={maxLength}
           name={props.name}
-          value={props.value}
+          value={value}
           onChange={props.handleChange}
+          onBlur={props.onBlur}
+          disabled={props.disabled}
+          readOnly={props.readOnly}
+          autoComplete={props.autoComplete}
         />
       ) : (
         <input
@@ -40,11 +51,20 @@ export function InputField(props) {
           type={type}
           className="form-control"
           placeholder={props.prompt}
-          minLength={minlength}
-          min={min}
           name={props.name}
-          value={props.value}
+          value={value}
           onChange={props.handleChange}
+          onBlur={props.onBlur}
+          min={min}
+          max={max}
+          step={step}
+          minLength={minLength}
+          maxLength={maxLength}
+          inputMode={props.inputMode}
+          disabled={props.disabled}
+          readOnly={props.readOnly}
+          autoComplete={props.autoComplete}
+          pattern={props.pattern}
         />
       )}
     </div>

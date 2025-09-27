@@ -1,6 +1,10 @@
 // src/invoices/InvoiceIndex.jsx
 import React, { useEffect, useState } from "react";
 import { apiGet, apiDelete } from "../utils/api";
+import InvoiceTable from "./InvoiceTable";
+
+import { useLocation, useNavigate } from "react-router-dom";
+import FlashMessage from "../components/FlashMessage";
 
 const initialQuery = { buyerId: "", sellerId: "", product: "", minPrice: "", maxPrice: "", limit: 20 };
 
@@ -10,17 +14,38 @@ export default function InvoiceIndex() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  async function load() {
+  // --- FLASH ---
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [flash, setFlash] = useState(null);
+
+  useEffect(() => {
+    const f = location.state?.flash;
+    if (f) {
+      setFlash(f);
+      // smaž flash ze state, ať se nezobrazuje po refreshi/back
+      navigate(location.pathname + location.search, { replace: true, state: {} });
+    }
+  }, [location.state, location.pathname, location.search, navigate]);
+
+  useEffect(() => {
+    if (!flash) return;
+    const t = setTimeout(() => setFlash(null), 3000);
+    return () => clearTimeout(t);
+  }, [flash]);
+  // --- /FLASH ---
+
+  async function load(withQ = q) {
     try {
       setLoading(true); setError("");
-      // apiGet umí query parametry (posíláme jen vyplněné)
+      const isInt = (v) => /^\d+$/.test(String(v).trim());
       const data = await apiGet("/api/invoices", {
-        buyerId: q.buyerId || undefined,
-        sellerId: q.sellerId || undefined,
-        product: q.product || undefined,
-        minPrice: q.minPrice || undefined,
-        maxPrice: q.maxPrice || undefined,
-        limit: q.limit || undefined,
+        buyerId: isInt(withQ.buyerId) ? Number(withQ.buyerId) : undefined,
+        sellerId: isInt(withQ.sellerId) ? Number(withQ.sellerId) : undefined,
+        product: withQ.product || undefined,
+        minPrice: withQ.minPrice || undefined,
+        maxPrice: withQ.maxPrice || undefined,
+        limit: withQ.limit ? Number(withQ.limit) : undefined
       });
       setItems(data);
     } catch (e) {
@@ -30,28 +55,64 @@ export default function InvoiceIndex() {
     }
   }
 
-  useEffect(() => { load(); }, []); // první načtení
+  async function loadByIdentification(ico, kind, limit = 20) {
+    try {
+      setLoading(true); setError("");
+      const data = await apiGet(`/api/identification/${ico}/${kind}`, { limit });
+      setItems(data);
+    } catch (e) {
+      setError(String(e));
+    } finally {
+      setLoading(false);
+    }
+  }
 
-  const onSearch = (e) => { e.preventDefault(); load(); };
+  useEffect(() => {
+    const sp = new URLSearchParams(location.search);
+    const ico = sp.get("ico");
+    const type = sp.get("type");
+    const limit = Number(sp.get("limit") || 20);
+
+    if (ico) {
+      setQ(prev => ({ ...initialQuery, limit }));
+      loadByIdentification(ico, type === "purchases" ? "purchases" : "sales", limit);
+    } else {
+      const fromurl = {
+        buyerId: sp.get("buyerId") || "",
+        sellerId: sp.get("sellerId") || "",
+        product: sp.get("product") || "",
+        minPrice: sp.get("minPrice") || "",
+        maxPrice: sp.get("maxPrice") || "",
+        limit
+      };
+      setQ(fromurl);
+      load(fromurl);
+    }
+  }, [location.search]); // eslint-disable-line
+
+  const onSearch = (e) => { e.preventDefault(); load(q); };
 
   async function onDelete(id) {
-    if (!confirm("Smazat fakturu?")) return;
+    if (!confirm("Opravdu chcete smazat fakturu?")) return;
     await apiDelete(`/api/invoices/${id}`);
-    setItems(prev => prev.filter(i => i.invoiceId !== id));
+    setItems(prev => prev.filter(i => i._id !== id));
+    setFlash({ theme: "success", text: "Faktura byla odstraněna." });
   }
 
   return (
     <div className="vstack gap-3">
       <h1>Faktury</h1>
 
+      {flash && <FlashMessage theme={flash.theme} text={flash.text} />}
+
       <form className="row row-cols-lg-auto g-2 align-items-end" onSubmit={onSearch}>
         <div className="col">
           <label className="form-label">Kupující ID</label>
-          <input className="form-control" value={q.buyerId} onChange={e=>setQ(s=>({...s, buyerId: e.target.value}))}/>
+          <input type="number" min="1" step="1" className="form-control" value={q.buyerId} onChange={e=>setQ(s=>({...s, buyerId: e.target.value}))}/>
         </div>
         <div className="col">
           <label className="form-label">Prodávající ID</label>
-          <input className="form-control" value={q.sellerId} onChange={e=>setQ(s=>({...s, sellerId: e.target.value}))}/>
+          <input type="number" min="1" step="1" className="form-control" value={q.sellerId} onChange={e=>setQ(s=>({...s, sellerId: e.target.value}))}/>
         </div>
         <div className="col">
           <label className="form-label">Produkt</label>
@@ -59,11 +120,11 @@ export default function InvoiceIndex() {
         </div>
         <div className="col">
           <label className="form-label">Min cena</label>
-          <input type="number" step="0.01" className="form-control" value={q.minPrice} onChange={e=>setQ(s=>({...s, minPrice: e.target.value}))}/>
+          <input type="number" step="1" className="form-control" value={q.minPrice} onChange={e=>setQ(s=>({...s, minPrice: e.target.value}))}/>
         </div>
         <div className="col">
           <label className="form-label">Max cena</label>
-          <input type="number" step="0.01" className="form-control" value={q.maxPrice} onChange={e=>setQ(s=>({...s, maxPrice: e.target.value}))}/>
+          <input type="number" step="1" className="form-control" value={q.maxPrice} onChange={e=>setQ(s=>({...s, maxPrice: e.target.value}))}/>
         </div>
         <div className="col">
           <label className="form-label">Limit</label>
@@ -77,42 +138,7 @@ export default function InvoiceIndex() {
       {error && <div className="alert alert-danger">{error}</div>}
       {loading && <div>Načítám..</div>}
 
-      <div className="table-responzive">
-        <table className="table table-sm align-middle">
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>Vystaveno</th>
-              <th>Splatnost</th>
-              <th>Produkt</th>
-              <th>Cena</th>
-              <th>Prodávající</th>
-              <th>Kupující</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {items.map(i => (
-              <tr key={i.invoiceId}>
-                <td>{i.invoiceNumber}</td>
-                <td>{new Date(i.issued).toLocaleDateString()}</td>
-                <td>{new Date(i.dueDate).toLocaleDateString()}</td>
-                <td>{i.product}</td>
-                <td>{i.price.toFixed?.(2) ?? i.price}</td>
-                <td>{i.seller?.name}</td>
-                <td>{i.buyer?.name}</td>
-                <td className="text-end">
-                  <button className="btn btn-outline-danger btn-sm" onClick={()=>onDelete(i.invoiceId)}>Smazat</button>
-                </td>
-              </tr>
-            ))}
-            {!loading && items.length === 0 && (
-              <tr><td colSpan="8" className="text-muted">Žádné faktury.</td></tr>
-            )}
-          </tbody>
-        </table>
-      </div>  
+      <InvoiceTable label="Počet faktur: " loading={loading} items={items} onDelete={onDelete}/>
     </div>
   );
 }
-

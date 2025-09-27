@@ -22,7 +22,7 @@ const PersonTable = ({label, items, deletePerson}) => {
                         <td>{index + 1}</td>
                         <td>{item.name}</td>
                         <td>
-                            <div className="btn-group">
+                            <div className="d-flex justify-content-center gap-2">
                                 <Link
                                     to={"/persons/show/" + item._id}
                                     className="btn btn-sm btn-info"

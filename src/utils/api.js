@@ -1,59 +1,78 @@
 const API_URL = "";
 
-const fetchData = (url, requestOptions) => {
-    const apiUrl = `${API_URL}${url}`;
+async function handleResponse(res, method = "GET") {
+  if (res.ok) {
+    if (res.status === 204 || method === "DELETE") return null;
 
-    return fetch(apiUrl, requestOptions)
-        .then((response) => {
-            if (!response.ok) {
-                throw new Error(`Network response was not ok: ${response.status} ${response.statusText}`);
-            }
+    const ct = res.headers.get("content-type") || "";
+    const text = await res.text();
+    if (!text) return null;
 
-            if (requestOptions.method !== 'DELETE')
-                return response.json();
-        })
-        .catch((error) => {
-            throw error;
-        });
-};
+    if (ct.includes("json")) {
+      return JSON.parse(text);
+    }
+    return text;
+  }
+
+  let message = `HTTP ${res.status} ${res.statusText}`;
+  let validation = null;
+
+  try {
+    const ct = res.headers.get("content-type") || "";
+    const text = await res.text();
+    const data = text ? JSON.parse(text) : null;
+
+    if (ct.includes("json") && data) {
+      if (data.errors) {
+        validation = data.errors;
+        const flat = Object.values(validation).flat();
+        if (flat.length) message = flat.join("\n");
+      } else if (data.detail || data.title || data.message) {
+        message = data.detail || data.title || data.message || message;
+      }
+    } else if (text) {
+      message = text;
+    }
+  } catch {
+
+    }
+
+  const err = new Error(message);
+  err.status = res.status;
+  if (validation) err.validation = validation;
+  throw err;
+}
+
+async function fetchData(url, requestOptions = {}) {
+  const apiUrl = `${API_URL}${url}`;
+  const res = await fetch(apiUrl, requestOptions);
+  return handleResponse(res, requestOptions.method);
+}
 
 export const apiGet = (url, params) => {
-    const filteredParams = Object.fromEntries(
-        Object.entries(params || {}).filter(([_, value]) => value != null)
-    );
-
-    const apiUrl = `${url}?${new URLSearchParams(filteredParams)}`;
-    const requestOptions = {
-        method: "GET",
-    };
-
-    return fetchData(apiUrl, requestOptions);
+  const filteredParams = Object.fromEntries(
+    Object.entries(params || {}).filter(([_, value]) => value != null)
+  );
+  const qs =
+    Object.keys(filteredParams).length > 0
+      ? `?${new URLSearchParams(filteredParams).toString()}`
+      : "";
+  return fetchData(`${url}${qs}`, { method: "GET" });
 };
 
-export const apiPost = (url, data) => {
-    const requestOptions = {
-        method: "POST",
-        headers: {"Content-Type": "application/json"},
-        body: JSON.stringify(data),
-    };
+export const apiPost = (url, data) =>
+  fetchData(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
 
-    return fetchData(url, requestOptions);
-};
+export const apiPut = (url, data) =>
+  fetchData(url, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
 
-export const apiPut = (url, data) => {
-    const requestOptions = {
-        method: "PUT",
-        headers: {"Content-Type": "application/json"},
-        body: JSON.stringify(data),
-    };
-
-    return fetchData(url, requestOptions);
-};
-
-export const apiDelete = (url) => {
-    const requestOptions = {
-        method: "DELETE",
-    };
-
-    return fetchData(url, requestOptions);
-};
+export const apiDelete = (url) =>
+  fetchData(url, { method: "DELETE" });

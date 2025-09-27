@@ -1,11 +1,10 @@
 import React, {useEffect, useState} from "react";
-import {useNavigate, useParams} from "react-router-dom";
+import {useNavigate, useParams, Link} from "react-router-dom";
 
 import {apiGet, apiPost, apiPut} from "../utils/api";
 
 import InputField from "../components/InputField";
 import InputCheck from "../components/InputCheck";
-import FlashMessage from "../components/FlashMessage";
 
 import Country from "./Country";
 
@@ -29,9 +28,9 @@ const PersonForm = () => {
     });
     const [sentState, setSent] = useState(false);
     const [successState, setSuccess] = useState(false);
-    const [errorState, setError] = useState(null);
+    const [fieldErrors, setFieldErrors] = useState({});
 
-    useEffect(() => {
+     useEffect(() => {
         if (id) {
             apiGet("/api/persons/" + id).then((data) => setPerson(data));
         }
@@ -41,16 +40,18 @@ const PersonForm = () => {
         e.preventDefault();
 
         (id ? apiPut("/api/persons/" + id, person) : apiPost("/api/persons", person))
-            .then((data) => {
+            .then(() => {
                 setSent(true);
                 setSuccess(true);
-                navigate("/persons");
+                setFieldErrors({});
+                navigate("/persons", {
+                    state: { flash: { theme: "success", text: "Uložení osoby proběhlo úspěšně."}},
+                });
             })
-            .catch((error) => {
-                console.log(error.message);
-                setError(error.message);
+            .catch((err) => {
                 setSent(true);
                 setSuccess(false);
+                setFieldErrors(err.validation ?? {_other: [err.message] });
             });
     };
 
@@ -58,18 +59,20 @@ const PersonForm = () => {
     const success = successState;
 
     return (
-        <div>
+    <div>
+        <div className="d-flex align-items-center justify-content-between">
             <h1>{id ? "Upravit" : "Vytvořit"} osobu</h1>
-            <hr/>
-            {errorState ? (
-                <div className="alert alert-danger">{errorState}</div>
-            ) : null}
-            {sent && (
-                <FlashMessage
-                    theme={success ? "success" : ""}
-                    text={success ? "Uložení osobnosti proběhlo úspěšně." : ""}
-                />
+            <Link to="/persons" className="btn btn-outline-secondary btn-sm">
+                Zpět na seznam
+            </Link>
+        </div>
+        <hr />
+            {Object.keys(fieldErrors).length > 0 && (
+                <div className="alert alert-danger" style={{ whiteSpace: "pre-line" }}>
+                    {Object.values(fieldErrors).flat().join("\n")}
+                </div>
             )}
+
             <form onSubmit={handleSubmit}>
                 <InputField
                     required={true}

@@ -1,6 +1,7 @@
 import React from "react";
 import {
   BrowserRouter as Router,
+  NavLink,
   Link,
   Route,
   Routes,
@@ -11,45 +12,87 @@ import PersonIndex from "./persons/PersonIndex";
 import PersonDetail from "./persons/PersonDetail";
 import PersonForm from "./persons/PersonForm";
 import InvoiceIndex from "./invoices/InvoiceIndex";
+import InvoiceDetail from "./invoices/InvoiceDetail";
+import InvoiceForm from "./invoices/InvoiceForm";
+import Statistics from "./statistics/Statistics";
+import "./App.css";
 
 export function App() {
   return (
     <Router>
       <div className="container">
-        <nav className="navbar navbar-expand-lg navbar-light bg-light mb-3">
-          <div className="navbar navbar-expand-lg navbar-light bg-light mb-3">
-            <div className="container-fluid">
-              <Link className="navbar-brand fw-bold" to="/">Invoices</Link>
-              <button className="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMain">
-                <span className="navbar-toggler-icon"></span>
-              </button>
-              <div className="collapse navbar-collapse" id="navMain">
-                <ul>
-                  <li className="nav-item"><Link to="/invoices" className="nav-link">Faktury</Link></li>
-                  <li className="nav-item"><Link to="/persons" className="nav-link">Osoby</Link></li>
-                  <li className="nav-item"><Link to="/statistics" className="nav-link">Statistiky</Link></li>
-                </ul>
-                <ul className="navbar-nav ms-auto">
-                  <li className="nav-item"><Link to="/login" className="nav-link">Přihlášení</Link></li>
-                  <li className="nav-item"><Link to="/register" className="nav-link">Registrace</Link></li>
-                </ul>
-              </div>
+        <nav className="navbar navbar-expand-lg navbar-light navbar-soft-green mb-3 shadow-sm">
+          <div className="container-fluid">
+            <Link className="navbar-brand fw-bold" to="/">Invoices</Link>
+
+            <button
+              className="navbar-toggler"
+              type="button"
+              data-bs-toggle="collapse"
+              data-bs-target="#navMain"
+              aria-controls="navMain"
+              aria-expanded="false"
+              aria-label="Toggle navigation"
+            >
+              <span className="navbar-toggler-icon"></span>
+            </button>
+
+            <div className="collapse navbar-collapse" id="navMain">
+              <ul className="navbar-nav me-auto mb-2 mb-lg-0">
+                <li className="nav-item">
+                  <NavLink to="/invoices" className={({isActive}) => "nav-link" + (isActive ? " active" : "")}>
+                    Faktury
+                  </NavLink>
+                </li>
+                <li className="nav-item">
+                  <NavLink to="/persons" className={({isActive}) => "nav-link" + (isActive ? " active" : "")}>
+                    Osoby
+                  </NavLink>
+                </li>
+                <li className="nav-item">
+                  <NavLink to="/statistics" className={({isActive}) => "nav-link" + (isActive ? " active" : "")}>
+                    Statistiky
+                  </NavLink>
+                </li>
+              </ul>
+
+              <ul className="navbar-nav ms-auto mb-2 mb-lg-0">
+                <li className="nav-item">
+                  <NavLink to="/login" className={({isActive}) => "nav-link" + (isActive ? " active" : "")}>
+                    Přihlášení
+                  </NavLink>
+                </li>
+                <li className="nav-item">
+                  <NavLink to="/register" className={({isActive}) => "nav-link" + (isActive ? " active" : "")}>
+                    Registrace
+                  </NavLink>
+                </li>
+              </ul>
             </div>
           </div>
         </nav>
-
         <Routes>
-          <Route index element={<Navigate to={"/persons"} />} />
-          <Route path="/invoices" element={<InvoiceIndex />}/>
+          <Route index element={<Navigate to="/persons" replace />} />
+
+          <Route path="/invoices">
+            <Route index element={<InvoiceIndex />} />
+            <Route path="create" element={<InvoiceForm />} />
+            <Route path="edit/:id" element={<InvoiceForm />} />
+            <Route path=":id" element={<InvoiceDetail />} />
+          </Route>
+
           <Route path="/persons">
             <Route index element={<PersonIndex />} />
-            <Route path="show/:id" element={<PersonDetail />} />
             <Route path="create" element={<PersonForm />} />
             <Route path="edit/:id" element={<PersonForm />} />
+            <Route path="show/:id" element={<PersonDetail />} />
           </Route>
-          <Route path="/statistics" element={<div>Statistiky</div>}/>
-          <Route path="/login" element={<div>Přihlášení</div>}/>
-          <Route path="/register" element={<div>Registrace</div>}/>
+
+          <Route path="/statistics" element={<Statistics />} />
+          <Route path="/login" element={<div>Přihlášení</div>} />
+          <Route path="/register" element={<div>Registrace</div>} />
+
+          <Route path="*" element={<Navigate to="/persons" replace />} />
         </Routes>
       </div>
     </Router>
