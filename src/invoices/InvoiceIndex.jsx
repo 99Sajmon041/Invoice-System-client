@@ -1,10 +1,10 @@
-// src/invoices/InvoiceIndex.jsx
 import React, { useEffect, useState } from "react";
 import { apiGet, apiDelete } from "../utils/api";
 import InvoiceTable from "./InvoiceTable";
 
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate, Link } from "react-router-dom";
 import FlashMessage from "../components/FlashMessage";
+import { useAuth } from "../auth/useAuth";
 
 const initialQuery = { buyerId: "", sellerId: "", product: "", minPrice: "", maxPrice: "", limit: 20 };
 
@@ -14,7 +14,8 @@ export default function InvoiceIndex() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  // --- FLASH ---
+  const { canWrite, canDelete } = useAuth();
+
   const location = useLocation();
   const navigate = useNavigate();
   const [flash, setFlash] = useState(null);
@@ -23,7 +24,6 @@ export default function InvoiceIndex() {
     const f = location.state?.flash;
     if (f) {
       setFlash(f);
-      // smaž flash ze state, ať se nezobrazuje po refreshi/back
       navigate(location.pathname + location.search, { replace: true, state: {} });
     }
   }, [location.state, location.pathname, location.search, navigate]);
@@ -33,7 +33,6 @@ export default function InvoiceIndex() {
     const t = setTimeout(() => setFlash(null), 3000);
     return () => clearTimeout(t);
   }, [flash]);
-  // --- /FLASH ---
 
   async function load(withQ = q) {
     try {
@@ -49,7 +48,7 @@ export default function InvoiceIndex() {
       });
       setItems(data);
     } catch (e) {
-      setError(String(e));
+      setError(e.message || String(e));
     } finally {
       setLoading(false);
     }
@@ -61,7 +60,7 @@ export default function InvoiceIndex() {
       const data = await apiGet(`/api/identification/${ico}/${kind}`, { limit });
       setItems(data);
     } catch (e) {
-      setError(String(e));
+      setError(e.message || String(e));
     } finally {
       setLoading(false);
     }
@@ -88,20 +87,36 @@ export default function InvoiceIndex() {
       setQ(fromurl);
       load(fromurl);
     }
-  }, [location.search]); // eslint-disable-line
-
+  }, [location.search]);
+  
   const onSearch = (e) => { e.preventDefault(); load(q); };
 
   async function onDelete(id) {
+    if (!canDelete) {
+      setFlash({ theme: "danger", text: "Nemáš oprávnění mazat faktury." });
+      return;
+    }
     if (!confirm("Opravdu chcete smazat fakturu?")) return;
-    await apiDelete(`/api/invoices/${id}`);
-    setItems(prev => prev.filter(i => i._id !== id));
-    setFlash({ theme: "success", text: "Faktura byla odstraněna." });
+
+    try {
+      await apiDelete(`/api/invoices/${id}`);
+      setItems(prev => prev.filter(i => String(i._id ?? i.invoiceId) !== String(id)));
+      setFlash({ theme: "success", text: "Faktura byla odstraněna." });
+    } catch (e) {
+      setFlash({ theme: "danger", text: e.message || "Smazání selhalo." });
+    }
   }
 
   return (
     <div className="vstack gap-3">
-      <h1>Faktury</h1>
+      <div className="d-flex justify-content-between align-items-center">
+        <h1>Faktury</h1>
+        {canWrite && (
+          <Link to="/invoices/create" className="btn btn-primary">
+            Nová faktura
+          </Link>
+        )}
+      </div>
 
       {flash && <FlashMessage theme={flash.theme} text={flash.text} />}
 
@@ -138,7 +153,14 @@ export default function InvoiceIndex() {
       {error && <div className="alert alert-danger">{error}</div>}
       {loading && <div>Načítám..</div>}
 
-      <InvoiceTable label="Počet faktur: " loading={loading} items={items} onDelete={onDelete}/>
+      <InvoiceTable
+        label="Počet faktur: "
+        loading={loading}
+        items={items}
+        onDelete={onDelete}
+        canWrite={canWrite}
+        canDelete={canDelete}
+      />
     </div>
   );
 }

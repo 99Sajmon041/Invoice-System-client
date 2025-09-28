@@ -1,14 +1,32 @@
 import { Link } from "react-router-dom";
 
+function formatDate(d) {
+  if (!d) return "-";
+  const dt = new Date(d);
+  return isNaN(dt) ? String(d) : dt.toLocaleDateString("cs-CZ");
+}
+
+function formatPrice(p) {
+  const n = Number(p);
+  if (!Number.isFinite(n)) return p ?? "-";
+  return n.toLocaleString("cs-CZ", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
 const InvoiceTable = ({
   label = "Počet faktur:",
   items = [],
   loading = false,
   onDelete = () => {},
+  canWrite = false,
+  canDelete = false,
 }) => {
+  const showActions = canWrite || canDelete;
+
   return (
     <div>
-      <p>{label} {items.length}</p>
+      <p>
+        {label} {items.length}
+      </p>
 
       <div className="table-responsive">
         <table className="table table-sm align-middle table-bordered">
@@ -21,46 +39,51 @@ const InvoiceTable = ({
               <th>Cena</th>
               <th>Prodávající</th>
               <th>Kupující</th>
-              <th>Akce</th>
+              {showActions && <th className="text-center">Akce</th>}
             </tr>
           </thead>
 
           <tbody>
-            {items.map((i) => (
-              <tr key={i._id}>
-                <td>{i.invoiceNumber}</td>
-                <td>{new Date(i.issued).toLocaleDateString()}</td>
-                <td>{new Date(i.dueDate).toLocaleDateString()}</td>
-                <td>{i.product}</td>
-                <td>{i.price?.toFixed ? i.price.toFixed(2) : i.price}</td>
-                <td>{i.seller?.name}</td>
-                <td>{i.buyer?.name}</td>
-                <td className="text-end">
-                  <div className="d-flex justify-content-center gap-2">
+            {items.map((i, idx) => {
+              const id = i._id ?? i.invoiceId ?? i.id ?? idx;
+              return (
+                <tr key={String(id)}>
+                  <td>{i.invoiceNumber ?? id}</td>
+                  <td>{formatDate(i.issued)}</td>
+                  <td>{formatDate(i.dueDate)}</td>
+                  <td>{i.product}</td>
+                  <td>{formatPrice(i.price)}</td>
+                  <td>{i.seller?.name ?? "-"}</td>
+                  <td>{i.buyer?.name ?? "-"}</td>
 
-                    <Link to={`/invoices/${i._id}`} className="btn btn-sm btn-info">
-                      Zobrazit
-                    </Link>
-                    <Link
-                      to={`/invoices/edit/${i._id}`}
-                      className="btn btn-sm btn-warning"
-                    >
-                      Upravit
-                    </Link>
-                    <button
-                      className="btn btn-sm btn-danger"
-                      onClick={() => onDelete(i._id)}
-                    >
-                      Odstranit
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            ))}
+                  {showActions && (
+                    <td className="text-center">
+                      <div className="d-flex justify-content-center gap-2">
+                        <Link to={`/invoices/${id}`} className="btn btn-sm btn-info">
+                          Zobrazit
+                        </Link>
+
+                        {canWrite && (
+                          <Link to={`/invoices/edit/${id}`} className="btn btn-sm btn-warning">
+                            Upravit
+                          </Link>
+                        )}
+
+                        {canDelete && (
+                          <button className="btn btn-sm btn-danger" onClick={() => onDelete(id)}>
+                            Odstranit
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  )}
+                </tr>
+              );
+            })}
 
             {!loading && items.length === 0 && (
               <tr>
-                <td colSpan={8} className="text-muted text-center">
+                <td colSpan={showActions ? 8 : 7} className="text-muted text-center">
                   Žádné faktury
                 </td>
               </tr>
@@ -69,9 +92,11 @@ const InvoiceTable = ({
         </table>
       </div>
 
-      <Link to="/invoices/create" className="btn btn-success">
-        Nová faktura
-      </Link>
+      {canWrite && (
+        <Link to="/invoices/create" className="btn btn-success">
+          Nová faktura
+        </Link>
+      )}
     </div>
   );
 };

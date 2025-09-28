@@ -1,46 +1,71 @@
 import React from "react";
 
 export function InputSelect(props) {
-  const multiple = props.multiple;
-  const required = props.required || false;
+  const {
+    name,
+    label,
+    prompt,
+    items = [],
+    enum: enumMap,
+    multiple = false,
+    required = false,
+    value,
+    handleChange,
+    disabled,
+    idKey,
+    labelKey,
+    ...rest
+  } = props;
 
-  const emptySelected = multiple ? props.value?.length === 0 : !props.value;
-  const objectItems = props.enum ? false : true;
+  const isEnumSelect = !!enumMap;
+
+  const getId = (it) => {
+    if (idKey && it && typeof it === "object") return it[idKey];
+    return it?.personId ?? it?._id ?? it?.id ?? it?.value ?? "";
+  };
+
+  const getLabel = (it) => {
+    if (labelKey && it && typeof it === "object") return it[labelKey];
+    return it?.name ?? it?.fullName ?? it?.label ?? String(getId(it));
+  };
+
+  const normalizedValue = multiple
+    ? (Array.isArray(value) ? value.map(String) : [])
+    : (value ?? "").toString();
 
   return (
     <div className="form-group">
-      <label>{props.label}:</label>
+      {label && <label>{label}:</label>}
+
       <select
         required={required}
         className="browser-default form-select"
         multiple={multiple}
-        name={props.name}
-        onChange={props.handleChange}
-        value={props.value}
+        name={name}
+        value={normalizedValue}
+        onChange={handleChange}
+        disabled={disabled}
+        {...rest}
       >
-        {required ? (
-          <option disabled value={emptySelected}>
-            {props.prompt}
-          </option>
-        ) : (
-          <option key={0} value={emptySelected}>
-            ({props.prompt})
-          </option>
-        )}
+        <option value="" disabled={required}>
+          {prompt || (required ? "Vyberte..." : "(nevybráno)")}
+        </option>
 
-        {objectItems
-          ? 
-            props.items.map((item, index) => (
-              <option key={required ? index : index + 1} value={item._id}>
-                {item.name}
+        {isEnumSelect
+          ? items.map((key, index) => (
+              <option key={key ?? index} value={String(key)}>
+                {enumMap[key]}
               </option>
             ))
-          : 
-            props.items.map((item, index) => (
-              <option key={required ? index : index + 1} value={item}>
-                {props.enum[item]}
-              </option>
-            ))}
+          : items.map((item, index) => {
+              const val = getId(item);
+              const text = getLabel(item);
+              return (
+                <option key={(val ?? index).toString()} value={String(val ?? "")}>
+                  {text}
+                </option>
+              );
+            })}
       </select>
     </div>
   );

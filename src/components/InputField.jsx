@@ -1,7 +1,7 @@
 import React from "react";
 
 export function InputField(props) {
-  const INPUTS = ["text", "number", "date", "textarea"];
+  const INPUTS = ["text", "number", "date", "textarea", "email", "password"];
 
   const type = (props.type || "text").toLowerCase();
   if (!INPUTS.includes(type)) return null;
